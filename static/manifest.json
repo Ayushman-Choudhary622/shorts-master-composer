@@ -1,0 +1,10 @@
+{
+  "name": "Shorts Master Composer",
+  "short_name": "Shorts Studio",
+  "description": "Fast, zero-glitch 9:16 YouTube Shorts trimmer, auto-highlight finder & MP4 stitcher",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#ff3b5c",
+  "orientation": "portrait-primary"
+}

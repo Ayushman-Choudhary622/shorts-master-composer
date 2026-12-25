@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shorts Studio" />
+  <link rel="manifest" href="/static/manifest.json" />
   <title>Shorts Master Composer</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -12,22 +17,22 @@
       <div class="logo-mark">9:16</div>
       <div>
         <h1>Shorts Master Composer</h1>
-        <p class="subtitle">Zero-glitch YouTube Shorts trimmer, auto-highlight finder &amp; MP4 stitcher</p>
+        <p class="subtitle">Zero-glitch YouTube Shorts trimmer, auto-highlight finder &amp; stitcher</p>
       </div>
     </div>
-    <div class="health-pill" id="healthPill">Checking FFmpeg...</div>
+    <div class="health-pill" id="healthPill">Checking engine...</div>
   </header>
 
   <main class="layout">
     <!-- Left Column: Import & Clip Queue -->
     <section class="panel main-col">
       <div class="import-grid">
-        <!-- Upload local clips -->
+        <!-- Upload local / phone clips -->
         <div class="dropzone" id="dropzone">
-          <input type="file" id="fileInput" multiple accept=".mp4,.mov,.webm,.mkv,.m4v,.avi" hidden />
+          <input type="file" id="fileInput" multiple accept="video/*,.mp4,.mov,.webm,.mkv,.m4v,.avi" hidden />
           <div class="drop-icon">⬆</div>
-          <strong>Drop 10–12+ Short clips here</strong>
-          <span class="muted">or click to browse MP4, MOV, WebM</span>
+          <strong>Add 10–12+ Short clips</strong>
+          <span class="muted">Tap to pick from phone / files (MP4, MOV, WebM)</span>
         </div>
 
         <!-- Bulk YouTube Shorts URLs -->
@@ -45,8 +50,21 @@
             </label>
             <button class="btn btn-primary" id="importUrlsBtn">Import Shorts</button>
           </div>
+          <div class="browser-hint hidden" id="browserHint">
+            In Browser Mode, video uploads work right on your phone with zero server! To download YouTube URLs directly, connect your local/Docker backend below.
+          </div>
         </div>
       </div>
+
+      <!-- Optional remote backend connector (collapsed cleanly) -->
+      <details class="backend-details" id="backendDetails">
+        <summary>Optional: Connect Local / Docker Backend URL (for YouTube URLs &amp; native FFmpeg)</summary>
+        <div class="backend-row">
+          <input type="text" id="backendUrlInput" placeholder="e.g. https://your-tunnel.trycloudflare.com" />
+          <button class="btn btn-ghost" id="saveBackendBtn">Connect</button>
+          <button class="btn btn-ghost" id="resetBackendBtn">Reset</button>
+        </div>
+      </details>
 
       <!-- Queue Toolbar -->
       <div class="queue-header">
@@ -68,13 +86,13 @@
       <div id="clipList" class="clip-list">
         <div class="empty-state" id="emptyState">
           <p>No clips yet.</p>
-          <span>Upload local Shorts or paste 10–12 YouTube Shorts URLs above to start.</span>
+          <span>Tap "Add 10–12+ Short clips" above to pick videos from your phone or computer.</span>
         </div>
       </div>
     </section>
 
     <!-- Right Column: Export Settings & Preview -->
-    <aside class="panel side-col">
+    <aside class="panel side-col" id="exportPanel">
       <h2>Master Short Export</h2>
 
       <div class="field">
@@ -142,7 +160,7 @@
       </label>
 
       <button class="btn btn-build" id="buildBtn" disabled>
-        ⚡ Build Master Short MP4
+        ⚡ Build Master Short
       </button>
 
       <!-- Progress -->
@@ -164,12 +182,23 @@
           <video id="previewVideo" controls playsinline></video>
         </div>
         <a id="downloadLink" class="btn btn-download" download>
-          ⬇ Download Master MP4
+          ⬇ Download Master Video
         </a>
         <div id="resultBreakdown" class="breakdown"></div>
       </div>
     </aside>
   </main>
+
+  <!-- Mobile sticky quick action bar -->
+  <div class="mobile-bar" id="mobileBar">
+    <div class="mobile-bar-info">
+      <strong id="mobileClipCount">0 clips</strong>
+      <span id="mobileEstDur">0.0s</span>
+    </div>
+    <button class="btn btn-build mobile-build-btn" id="mobileBuildBtn" disabled>
+      ⚡ Build Master
+    </button>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>
