@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shorts Master Composer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">9:16</div>
+      <div>
+        <h1>Shorts Master Composer</h1>
+        <p class="subtitle">Zero-glitch YouTube Shorts trimmer, auto-highlight finder &amp; MP4 stitcher</p>
+      </div>
+    </div>
+    <div class="health-pill" id="healthPill">Checking FFmpeg...</div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Import & Clip Queue -->
+    <section class="panel main-col">
+      <div class="import-grid">
+        <!-- Upload local clips -->
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" multiple accept=".mp4,.mov,.webm,.mkv,.m4v,.avi" hidden />
+          <div class="drop-icon">⬆</div>
+          <strong>Drop 10–12+ Short clips here</strong>
+          <span class="muted">or click to browse MP4, MOV, WebM</span>
+        </div>
+
+        <!-- Bulk YouTube Shorts URLs -->
+        <div class="url-box">
+          <label for="urlInput">Paste YouTube Shorts URLs (one per line)</label>
+          <textarea
+            id="urlInput"
+            rows="3"
+            placeholder="https://www.youtube.com/shorts/XXXXXXXXXXX&#10;https://www.youtube.com/shorts/YYYYYYYYYYY"
+          ></textarea>
+          <div class="url-actions">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="autoDetectOnImport" checked />
+              Auto-find best moment on import
+            </label>
+            <button class="btn btn-primary" id="importUrlsBtn">Import Shorts</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Queue Toolbar -->
+      <div class="queue-header">
+        <div class="queue-title">
+          <h2>Clips Queue</h2>
+          <span class="badge" id="clipCountBadge">0 clips</span>
+          <span class="badge badge-accent" id="totalDurationBadge">Est. 0.0s</span>
+        </div>
+        <div class="queue-actions">
+          <button class="btn btn-ghost" id="setAllAutoBtn" title="Switch all clips to Auto Best Moment">All Auto</button>
+          <button class="btn btn-ghost" id="detectAllBtn" title="Run best-moment detection on all clips">Detect All</button>
+          <button class="btn btn-danger-ghost" id="clearAllBtn">Clear</button>
+        </div>
+      </div>
+
+      <div id="statusToast" class="toast hidden"></div>
+
+      <!-- Clip List -->
+      <div id="clipList" class="clip-list">
+        <div class="empty-state" id="emptyState">
+          <p>No clips yet.</p>
+          <span>Upload local Shorts or paste 10–12 YouTube Shorts URLs above to start.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Export Settings & Preview -->
+    <aside class="panel side-col">
+      <h2>Master Short Export</h2>
+
+      <div class="field">
+        <label for="outputName">Output Filename</label>
+        <input type="text" id="outputName" value="master_short" placeholder="master_short" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="resolution">Resolution (9:16)</label>
+          <select id="resolution">
+            <option value="1080x1920" selected>1080 × 1920 (HD)</option>
+            <option value="720x1280">720 × 1280 (Fastest)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fps">Frame Rate</label>
+          <select id="fps">
+            <option value="30" selected>30 FPS</option>
+            <option value="60">60 FPS</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fitMode">Framing</label>
+          <select id="fitMode">
+            <option value="crop" selected>Fill 9:16 (Crop)</option>
+            <option value="blur">Blurred Background</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="transition">Transition</label>
+          <select id="transition">
+            <option value="cut" selected>Clean Hard Cut</option>
+            <option value="crossfade">Smooth Crossfade</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field hidden" id="crossfadeField">
+        <label for="crossfadeSec">Crossfade Duration: <span id="crossfadeVal">0.25</span>s</label>
+        <input type="range" id="crossfadeSec" min="0.1" max="0.8" step="0.05" value="0.25" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="defaultAutoDur">Default Auto Length (s)</label>
+          <input type="number" id="defaultAutoDur" value="4" min="0.5" max="60" step="0.5" />
+        </div>
+        <div class="field">
+          <label for="speedPreset">Encode Speed</label>
+          <select id="speedPreset">
+            <option value="ultrafast">Ultra Fast</option>
+            <option value="veryfast" selected>Very Fast (Balanced)</option>
+            <option value="fast">High Quality</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="checkbox-inline toggle-row">
+        <input type="checkbox" id="normalizeAudio" checked />
+        Normalize audio loudness (-14 LUFS, zero pop cuts)
+      </label>
+
+      <button class="btn btn-build" id="buildBtn" disabled>
+        ⚡ Build Master Short MP4
+      </button>
+
+      <!-- Progress -->
+      <div class="progress-card hidden" id="progressCard">
+        <div class="progress-top">
+          <span id="progressMessage">Starting...</span>
+          <strong id="progressPercent">0%</strong>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <pre class="log-box" id="logBox"></pre>
+      </div>
+
+      <!-- Result Player & Download -->
+      <div class="result-card hidden" id="resultCard">
+        <div class="result-meta" id="resultMeta"></div>
+        <div class="player-wrap">
+          <video id="previewVideo" controls playsinline></video>
+        </div>
+        <a id="downloadLink" class="btn btn-download" download>
+          ⬇ Download Master MP4
+        </a>
+        <div id="resultBreakdown" class="breakdown"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

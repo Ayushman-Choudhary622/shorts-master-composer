@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Runtime data & generated media
+work/
+uploads/
+outputs/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.tmp
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.env
