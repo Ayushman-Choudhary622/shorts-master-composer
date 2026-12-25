@@ -184,6 +184,120 @@
         <a id="downloadLink" class="btn btn-download" download>
           ⬇ Download Master Video
         </a>
+        <button class="btn btn-primary btn-edit-toggle" id="openEditorBtn">
+          ✨ Edit: Text, Labels &amp; Stickers
+        </button>
+
+        <!-- Basic Post-Export Overlay Editor -->
+        <div class="editor-panel hidden" id="editorPanel">
+          <div class="editor-head">
+            <h3>Basic Editor</h3>
+            <button class="btn btn-ghost" id="closeEditorBtn">Close</button>
+          </div>
+
+          <div class="editor-toolbar">
+            <button class="btn btn-ghost" id="addTextBtn">+ Text</button>
+            <button class="btn btn-ghost" id="addLabelBtn">+ Label</button>
+            <button class="btn btn-ghost" id="addBlankBtn">+ Blank Box</button>
+            <button class="btn btn-ghost" id="addStickerBtn">+ Sticker</button>
+          </div>
+
+          <div class="sticker-picker hidden" id="stickerPicker">
+            <button type="button" data-sticker="🔥">🔥</button>
+            <button type="button" data-sticker="😂">😂</button>
+            <button type="button" data-sticker="😱">😱</button>
+            <button type="button" data-sticker="💯">💯</button>
+            <button type="button" data-sticker="⚡">⚡</button>
+            <button type="button" data-sticker="❤️">❤️</button>
+            <button type="button" data-sticker="👀">👀</button>
+            <button type="button" data-sticker="👇">👇</button>
+            <button type="button" data-sticker="✅">✅</button>
+            <button type="button" data-sticker="⭐">⭐</button>
+            <button type="button" data-sticker="🎯">🎯</button>
+            <button type="button" data-sticker="🚀">🚀</button>
+          </div>
+
+          <!-- Interactive 9:16 Stage -->
+          <div class="editor-stage" id="editorStage">
+            <video id="editorVideo" controls playsinline></video>
+            <div class="overlay-layer" id="overlayLayer"></div>
+          </div>
+          <p class="editor-tip">Drag any text, label, blank box, or sticker directly on the video.</p>
+
+          <!-- Active Overlay Inspector -->
+          <div class="inspector hidden" id="overlayInspector">
+            <div class="inspector-top">
+              <strong id="inspectorTitle">Selected Item</strong>
+              <button class="btn btn-danger-ghost" id="deleteOverlayBtn">Delete</button>
+            </div>
+
+            <div class="field" id="inspTextField">
+              <label for="inspText">Text</label>
+              <input type="text" id="inspText" placeholder="Enter text..." />
+            </div>
+
+            <div class="field-row">
+              <div class="field" id="inspSizeField">
+                <label for="inspSize">Size: <span id="inspSizeVal">28</span></label>
+                <input type="range" id="inspSize" min="12" max="96" step="1" value="28" />
+              </div>
+              <div class="field" id="inspOpacityField">
+                <label for="inspOpacity">Opacity: <span id="inspOpacityVal">100</span>%</label>
+                <input type="range" id="inspOpacity" min="15" max="100" step="5" value="100" />
+              </div>
+            </div>
+
+            <div class="field-row hidden" id="inspBoxSizeRow">
+              <div class="field">
+                <label for="inspWidth">Width: <span id="inspWidthVal">45</span>%</label>
+                <input type="range" id="inspWidth" min="10" max="95" step="1" value="45" />
+              </div>
+              <div class="field">
+                <label for="inspHeight">Height: <span id="inspHeightVal">10</span>%</label>
+                <input type="range" id="inspHeight" min="4" max="60" step="1" value="10" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field" id="inspColorField">
+                <label for="inspColor">Text Color</label>
+                <input type="color" id="inspColor" value="#ffffff" />
+              </div>
+              <div class="field" id="inspBgField">
+                <label for="inspBg">Fill / BG Color</label>
+                <input type="color" id="inspBg" value="#000000" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="inspStart">Show From (s)</label>
+                <input type="number" id="inspStart" min="0" step="0.1" value="0" />
+              </div>
+              <div class="field">
+                <label for="inspEnd">Until (s)</label>
+                <input type="number" id="inspEnd" min="0.2" step="0.1" value="10" />
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-build" id="exportEditedBtn">
+            🎬 Export Edited Video
+          </button>
+          <div class="progress-card hidden" id="editProgressCard">
+            <div class="progress-top">
+              <span id="editProgressMsg">Rendering overlays...</span>
+              <strong id="editProgressPct">0%</strong>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="editProgressFill"></div>
+            </div>
+          </div>
+          <a id="editedDownloadLink" class="btn btn-download hidden" download>
+            ⬇ Download Edited Video
+          </a>
+        </div>
+
         <div id="resultBreakdown" class="breakdown"></div>
       </div>
     </aside>

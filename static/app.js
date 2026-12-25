@@ -858,3 +858,461 @@ els.clipList.addEventListener("change", (e) => {
 
 checkHealth();
 renderClips();
+
+// ============================================================
+// Post-Export Basic Overlay Editor (Text, Labels, Blank Box, Stickers)
+// ============================================================
+const editor = {
+  openBtn: document.getElementById("openEditorBtn"),
+  closeBtn: document.getElementById("closeEditorBtn"),
+  panel: document.getElementById("editorPanel"),
+  video: document.getElementById("editorVideo"),
+  stage: document.getElementById("editorStage"),
+  layer: document.getElementById("overlayLayer"),
+  addTextBtn: document.getElementById("addTextBtn"),
+  addLabelBtn: document.getElementById("addLabelBtn"),
+  addBlankBtn: document.getElementById("addBlankBtn"),
+  addStickerBtn: document.getElementById("addStickerBtn"),
+  stickerPicker: document.getElementById("stickerPicker"),
+  inspector: document.getElementById("overlayInspector"),
+  inspTitle: document.getElementById("inspectorTitle"),
+  deleteBtn: document.getElementById("deleteOverlayBtn"),
+  inspTextField: document.getElementById("inspTextField"),
+  inspText: document.getElementById("inspText"),
+  inspSizeField: document.getElementById("inspSizeField"),
+  inspSize: document.getElementById("inspSize"),
+  inspSizeVal: document.getElementById("inspSizeVal"),
+  inspOpacity: document.getElementById("inspOpacity"),
+  inspOpacityVal: document.getElementById("inspOpacityVal"),
+  inspBoxSizeRow: document.getElementById("inspBoxSizeRow"),
+  inspWidth: document.getElementById("inspWidth"),
+  inspWidthVal: document.getElementById("inspWidthVal"),
+  inspHeight: document.getElementById("inspHeight"),
+  inspHeightVal: document.getElementById("inspHeightVal"),
+  inspColorField: document.getElementById("inspColorField"),
+  inspColor: document.getElementById("inspColor"),
+  inspBgField: document.getElementById("inspBgField"),
+  inspBg: document.getElementById("inspBg"),
+  inspStart: document.getElementById("inspStart"),
+  inspEnd: document.getElementById("inspEnd"),
+  exportBtn: document.getElementById("exportEditedBtn"),
+  progressCard: document.getElementById("editProgressCard"),
+  progressMsg: document.getElementById("editProgressMsg"),
+  progressPct: document.getElementById("editProgressPct"),
+  progressFill: document.getElementById("editProgressFill"),
+  downloadLink: document.getElementById("editedDownloadLink"),
+  items: [],
+  selectedId: null,
+  duration: 10,
+};
+
+function getSelectedOverlay() {
+  return editor.items.find((o) => o.id === editor.selectedId) || null;
+}
+
+function addOverlay(type, extra = {}) {
+  const dur = Math.max(1, Number((editor.video.duration || editor.duration || 10).toFixed(1)));
+  editor.duration = dur;
+  const item = {
+    id: "ov_" + Math.random().toString(36).slice(2, 9),
+    type, // "text" | "label" | "blank" | "sticker"
+    x: 0.5,
+    y: type === "label" ? 0.16 : 0.5,
+    text: type === "text" ? "Your Text" : type === "label" ? "WATCH THIS" : extra.sticker || "🔥",
+    size: type === "sticker" ? 54 : type === "label" ? 22 : 28,
+    width: 0.5,
+    height: 0.11,
+    color: "#ffffff",
+    bg: type === "blank" ? "#000000" : "#ff3b5c",
+    opacity: type === "blank" ? 0.92 : 1,
+    start: 0,
+    end: dur,
+    ...extra,
+  };
+  editor.items.push(item);
+  editor.selectedId = item.id;
+  syncInspector();
+  renderOverlays();
+}
+
+function syncInspector() {
+  const o = getSelectedOverlay();
+  if (!o) {
+    editor.inspector.classList.add("hidden");
+    return;
+  }
+  editor.inspector.classList.remove("hidden");
+  const names = { text: "Text", label: "Label", blank: "Blank Box", sticker: "Sticker" };
+  editor.inspTitle.textContent = names[o.type] || "Overlay";
+
+  editor.inspTextField.classList.toggle("hidden", o.type === "blank" || o.type === "sticker");
+  editor.inspSizeField.classList.toggle("hidden", o.type === "blank");
+  editor.inspBoxSizeRow.classList.toggle("hidden", o.type !== "blank");
+  editor.inspColorField.classList.toggle("hidden", o.type === "blank" || o.type === "sticker");
+  editor.inspBgField.classList.toggle("hidden", o.type === "text" || o.type === "sticker");
+
+  editor.inspText.value = o.text;
+  editor.inspSize.value = o.size;
+  editor.inspSizeVal.textContent = o.size;
+  editor.inspOpacity.value = Math.round(o.opacity * 100);
+  editor.inspOpacityVal.textContent = Math.round(o.opacity * 100);
+  editor.inspWidth.value = Math.round(o.width * 100);
+  editor.inspWidthVal.textContent = Math.round(o.width * 100);
+  editor.inspHeight.value = Math.round(o.height * 100);
+  editor.inspHeightVal.textContent = Math.round(o.height * 100);
+  editor.inspColor.value = o.color;
+  editor.inspBg.value = o.bg;
+  editor.inspStart.value = o.start;
+  editor.inspEnd.value = o.end;
+}
+
+function renderOverlays() {
+  const stageW = editor.stage.clientWidth || 290;
+  const scale = stageW / 360;
+  const curT = editor.video.currentTime || 0;
+  const checkingTime = !editor.video.paused;
+
+  editor.layer.innerHTML = "";
+  for (const o of editor.items) {
+    if (checkingTime && (curT < o.start || curT > o.end)) continue;
+
+    const el = document.createElement("div");
+    el.className = `ov-item ov-${o.type}` + (o.id === editor.selectedId ? " selected" : "");
+    el.style.left = `${o.x * 100}%`;
+    el.style.top = `${o.y * 100}%`;
+    el.style.opacity = String(o.opacity);
+
+    if (o.type === "blank") {
+      el.style.width = `${o.width * 100}%`;
+      el.style.height = `${o.height * 100}%`;
+      el.style.background = o.bg;
+    } else if (o.type === "label") {
+      el.textContent = o.text;
+      el.style.fontSize = `${Math.max(10, Math.round(o.size * scale))}px`;
+      el.style.color = o.color;
+      el.style.background = o.bg;
+    } else if (o.type === "text") {
+      el.textContent = o.text;
+      el.style.fontSize = `${Math.max(10, Math.round(o.size * scale))}px`;
+      el.style.color = o.color;
+    } else if (o.type === "sticker") {
+      el.textContent = o.text;
+      el.style.fontSize = `${Math.max(16, Math.round(o.size * scale))}px`;
+    }
+
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      editor.selectedId = o.id;
+      syncInspector();
+      renderOverlays();
+
+      const rect = editor.stage.getBoundingClientRect();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = o.x;
+      const origY = o.y;
+
+      const onMove = (ev) => {
+        const dx = (ev.clientX - startX) / rect.width;
+        const dy = (ev.clientY - startY) / rect.height;
+        o.x = Math.max(0.05, Math.min(0.95, origX + dx));
+        o.y = Math.max(0.04, Math.min(0.96, origY + dy));
+        const live = editor.layer.querySelector(".ov-item.selected");
+        if (live) {
+          live.style.left = `${o.x * 100}%`;
+          live.style.top = `${o.y * 100}%`;
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+
+    editor.layer.appendChild(el);
+  }
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function drawOverlaysOnCanvas(ctx, width, height, currentTime) {
+  const fontScale = width / 360;
+  for (const o of editor.items) {
+    if (currentTime < o.start || currentTime > o.end) continue;
+    ctx.save();
+    ctx.globalAlpha = o.opacity;
+    const cx = o.x * width;
+    const cy = o.y * height;
+
+    if (o.type === "blank") {
+      const bw = o.width * width;
+      const bh = o.height * height;
+      ctx.fillStyle = o.bg;
+      drawRoundedRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 12 * fontScale);
+      ctx.fill();
+    } else if (o.type === "label") {
+      const fs = Math.round(o.size * fontScale);
+      ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const metrics = ctx.measureText(o.text || "");
+      const padX = 14 * fontScale;
+      const padY = 8 * fontScale;
+      const bw = metrics.width + padX * 2;
+      const bh = fs + padY * 2;
+      ctx.fillStyle = o.bg;
+      drawRoundedRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 10 * fontScale);
+      ctx.fill();
+      ctx.fillStyle = o.color;
+      ctx.fillText(o.text || "", cx, cy + fs * 0.04);
+    } else if (o.type === "text") {
+      const fs = Math.round(o.size * fontScale);
+      ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 10 * fontScale;
+      ctx.shadowOffsetY = 2 * fontScale;
+      ctx.fillStyle = o.color;
+      ctx.fillText(o.text || "", cx, cy);
+    } else if (o.type === "sticker") {
+      const fs = Math.round(o.size * fontScale);
+      ctx.font = `${fs}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(o.text || "", cx, cy);
+    }
+    ctx.restore();
+  }
+}
+
+async function exportEditedVideo() {
+  if (!editor.video.src) return;
+  editor.exportBtn.disabled = true;
+  editor.progressCard.classList.remove("hidden");
+  editor.downloadLink.classList.add("hidden");
+  editor.progressFill.style.width = "2%";
+  editor.progressPct.textContent = "2%";
+  editor.progressMsg.textContent = "Preparing edited video...";
+
+  const v = document.createElement("video");
+  v.src = editor.video.src;
+  v.crossOrigin = "anonymous";
+  v.playsInline = true;
+
+  await new Promise((resolve, reject) => {
+    v.onloadedmetadata = resolve;
+    v.onerror = () => reject(new Error("Could not load master video for editing."));
+  });
+
+  const [width, height] = els.resolution.value.split("x").map(Number);
+  const fps = Number(els.fps.value) || 30;
+  const dur = Math.max(0.5, v.duration || editor.duration);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  const mimeCandidates = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+  ];
+  const mimeType = mimeCandidates.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  if (!mimeType) {
+    editor.exportBtn.disabled = false;
+    throw new Error("Video recording export is not supported in this browser.");
+  }
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const audioCtx = new AudioCtx();
+  const dest = audioCtx.createMediaStreamDestination();
+  let sourceNode = null;
+  try {
+    sourceNode = audioCtx.createMediaElementSource(v);
+    sourceNode.connect(dest);
+  } catch {}
+
+  const canvasStream = canvas.captureStream(fps);
+  const combined = new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const chunks = [];
+  const recorder = new MediaRecorder(combined, {
+    mimeType,
+    videoBitsPerSecond: width >= 1080 ? 5_000_000 : 2_800_000,
+  });
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
+  const stopped = new Promise((resolve) => (recorder.onstop = resolve));
+
+  recorder.start(200);
+  await audioCtx.resume().catch(() => {});
+  v.currentTime = 0;
+
+  await new Promise((resolve) => {
+    let rafId = null;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(rafId);
+      v.pause();
+      try {
+        if (sourceNode) sourceNode.disconnect();
+      } catch {}
+      resolve();
+    };
+    const tick = () => {
+      if (done) return;
+      drawFrameToCanvas(ctx, v, width, height, "crop");
+      drawOverlaysOnCanvas(ctx, width, height, v.currentTime || 0);
+      const pct = Math.min(99, Math.round(((v.currentTime || 0) / dur) * 100));
+      editor.progressFill.style.width = `${pct}%`;
+      editor.progressPct.textContent = `${pct}%`;
+      editor.progressMsg.textContent = `Rendering overlays... (${(v.currentTime || 0).toFixed(1)}s / ${dur.toFixed(1)}s)`;
+      if (v.ended || (v.currentTime || 0) >= dur - 0.03) {
+        finish();
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    v.play().then(() => {
+      tick();
+      setTimeout(finish, dur * 1000 + 800);
+    }).catch(finish);
+  });
+
+  recorder.stop();
+  await stopped;
+  await audioCtx.close().catch(() => {});
+
+  const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+  const blob = new Blob(chunks, { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const baseName = (els.outputName.value.trim() || "master_short").replace(/[^a-zA-Z0-9_-]+/g, "_");
+  const outName = `${baseName}_edited.${ext}`;
+
+  editor.progressFill.style.width = "100%";
+  editor.progressPct.textContent = "100%";
+  editor.progressMsg.textContent = `Edited video ready! (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+  editor.downloadLink.href = url;
+  editor.downloadLink.setAttribute("download", outName);
+  editor.downloadLink.textContent = `⬇ Download Edited ${ext.toUpperCase()}`;
+  editor.downloadLink.classList.remove("hidden");
+  els.previewVideo.src = url;
+  editor.exportBtn.disabled = false;
+  showToast("Edited video with overlays is ready!", "success");
+}
+
+editor.openBtn.addEventListener("click", () => {
+  if (!els.previewVideo.src) return;
+  editor.video.src = els.previewVideo.src;
+  editor.video.onloadedmetadata = () => {
+    editor.duration = Math.max(1, Number((editor.video.duration || 10).toFixed(1)));
+  };
+  editor.panel.classList.remove("hidden");
+  editor.panel.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+editor.closeBtn.addEventListener("click", () => {
+  editor.panel.classList.add("hidden");
+  editor.video.pause();
+});
+
+editor.video.addEventListener("timeupdate", renderOverlays);
+editor.video.addEventListener("pause", renderOverlays);
+editor.addTextBtn.addEventListener("click", () => addOverlay("text"));
+editor.addLabelBtn.addEventListener("click", () => addOverlay("label"));
+editor.addBlankBtn.addEventListener("click", () => addOverlay("blank"));
+editor.addStickerBtn.addEventListener("click", () => editor.stickerPicker.classList.toggle("hidden"));
+editor.stickerPicker.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-sticker]");
+  if (!btn) return;
+  addOverlay("sticker", { sticker: btn.dataset.sticker });
+  editor.stickerPicker.classList.add("hidden");
+});
+
+editor.deleteBtn.addEventListener("click", () => {
+  editor.items = editor.items.filter((o) => o.id !== editor.selectedId);
+  editor.selectedId = null;
+  syncInspector();
+  renderOverlays();
+});
+
+editor.inspText.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.text = editor.inspText.value;
+  renderOverlays();
+});
+editor.inspSize.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.size = Number(editor.inspSize.value);
+  editor.inspSizeVal.textContent = o.size;
+  renderOverlays();
+});
+editor.inspOpacity.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.opacity = Number(editor.inspOpacity.value) / 100;
+  editor.inspOpacityVal.textContent = editor.inspOpacity.value;
+  renderOverlays();
+});
+editor.inspWidth.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.width = Number(editor.inspWidth.value) / 100;
+  editor.inspWidthVal.textContent = editor.inspWidth.value;
+  renderOverlays();
+});
+editor.inspHeight.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.height = Number(editor.inspHeight.value) / 100;
+  editor.inspHeightVal.textContent = editor.inspHeight.value;
+  renderOverlays();
+});
+editor.inspColor.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.color = editor.inspColor.value;
+  renderOverlays();
+});
+editor.inspBg.addEventListener("input", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.bg = editor.inspBg.value;
+  renderOverlays();
+});
+editor.inspStart.addEventListener("change", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.start = Math.max(0, Number(editor.inspStart.value) || 0);
+});
+editor.inspEnd.addEventListener("change", () => {
+  const o = getSelectedOverlay();
+  if (!o) return;
+  o.end = Math.max(o.start + 0.2, Number(editor.inspEnd.value) || editor.duration);
+});
+editor.exportBtn.addEventListener("click", () => {
+  exportEditedVideo().catch((err) => {
+    editor.exportBtn.disabled = false;
+    showToast(err.message, "error");
+  });
+});
