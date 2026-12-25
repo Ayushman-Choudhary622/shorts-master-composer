@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict, List, Literal, Optional
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -37,6 +38,13 @@ for d in (UPLOADS_DIR, SEGMENTS_DIR, OUTPUTS_DIR, THUMBS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="Shorts Master Composer", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/thumbs", StaticFiles(directory=str(THUMBS_DIR)), name="thumbs")
 
