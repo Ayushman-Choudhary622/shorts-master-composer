@@ -190,7 +190,7 @@ def download_youtube_short(
 
     out_tmpl = str(dest_dir / "%(id)s.%(ext)s")
     ydl_opts = {
-        "format": "bv*[ext=mp4][height<=1920]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
+        "format": "b[ext=mp4][height<=1920]/bv*[ext=mp4][height<=1920]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
         "outtmpl": out_tmpl,
         "merge_output_format": "mp4",
         "noplaylist": True,

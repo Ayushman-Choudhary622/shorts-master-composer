@@ -579,7 +579,13 @@ async function importUrls() {
     document.getElementById("backendDetails").open = true;
     return;
   }
-  const urls = els.urlInput.value.split(/\r?\n/).map((u) => u.trim()).filter(Boolean);
+  const urls = els.urlInput.value
+    .split(/\r?\n/)
+    .map((line) => {
+      const m = line.match(/https?:\/\/[^\s"'<>]+/i);
+      return m ? m[0].trim() : line.trim();
+    })
+    .filter(Boolean);
   if (!urls.length) {
     showToast("Paste at least one YouTube Shorts URL.", "error");
     return;
@@ -601,9 +607,25 @@ async function importUrls() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Import failed");
     for (const clip of data.added || []) addClipToState(clip);
-    els.urlInput.value = "";
     renderClips();
-    showToast(`Imported ${data.added.length} Short(s)!`, data.errors?.length ? "error" : "success");
+
+    const errs = data.errors || [];
+    if (data.added && data.added.length > 0 && !errs.length) {
+      els.urlInput.value = "";
+      showToast(`Imported ${data.added.length} Short(s)!`, "success");
+    } else if (errs.length) {
+      const previewErr = errs.slice(0, 2).join(" | ");
+      const more = errs.length > 2 ? ` (+${errs.length - 2} more)` : "";
+      showToast(
+        `Imported ${data.added?.length || 0}/${urls.length}. Reason: ${previewErr}${more}`,
+        "error"
+      );
+      if (data.added && data.added.length > 0) {
+        els.urlInput.value = "";
+      }
+    } else {
+      showToast("Imported 0 Shorts. Check that your URLs are valid and public.", "error");
+    }
   } catch (err) {
     showToast(err.message, "error");
   } finally {
